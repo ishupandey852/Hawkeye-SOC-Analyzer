@@ -1,13 +1,24 @@
 """
-config.py - Central configuration for SOC Log Analyzer
+config.py - Central configuration for Hawkeye SOC Analyzer.
 """
 import os
+
+
+def _get_int_env(name: str, default: int) -> int:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        return default
+
 
 # ── Database ──────────────────────────────────────────────────────────────────
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./soc_alerts.db")
 
 # ── Detection Thresholds ──────────────────────────────────────────────────────
-BRUTE_FORCE_THRESHOLD   = 5    # failed logins from same IP in window
+BRUTE_FORCE_THRESHOLD    = 5    # failed logins from same IP in window
 BRUTE_FORCE_WINDOW_SECS = 60   # rolling window in seconds
 
 DDOS_THRESHOLD          = 10   # requests from same IP in window
@@ -30,7 +41,7 @@ RISK_HIGH   = (67, 100)
 
 # ── API ───────────────────────────────────────────────────────────────────────
 API_HOST    = os.getenv("API_HOST", "0.0.0.0")
-API_PORT    = int(os.getenv("API_PORT", 8000))
+API_PORT    = _get_int_env("API_PORT", 8000)
 API_RELOAD  = os.getenv("API_RELOAD", "true").lower() == "true"
 
 # ── Reports ───────────────────────────────────────────────────────────────────

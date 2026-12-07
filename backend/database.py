@@ -1,6 +1,7 @@
 """
-database.py - SQLite database setup and ORM models
+database.py - Database setup and ORM models for Hawkeye SOC Analyzer.
 """
+from collections.abc import Generator
 from datetime import datetime, timezone
 from sqlalchemy import (
     create_engine, Column, Integer, String, Float,
@@ -10,9 +11,14 @@ from sqlalchemy.orm import declarative_base, sessionmaker, Session
 from backend.config import DATABASE_URL
 
 # ── Engine & Session ──────────────────────────────────────────────────────────
+_connect_args = (
+    {"check_same_thread": False}
+    if DATABASE_URL.startswith("sqlite")
+    else {}
+)
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False},  # SQLite-specific
+    connect_args=_connect_args,
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
@@ -69,7 +75,7 @@ class Alert(Base):
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
-def get_db() -> Session:
+def get_db() -> Generator[Session, None, None]:
     """FastAPI dependency: yields a DB session and closes it afterwards."""
     db = SessionLocal()
     try:

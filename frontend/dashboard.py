@@ -1,5 +1,5 @@
 """
-frontend/dashboard.py - Streamlit SOC Dashboard for Log Analyzer.
+frontend/dashboard.py - Streamlit SOC Dashboard for Hawkeye SOC Analyzer.
 
 Run with:
     streamlit run frontend/dashboard.py
@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 API_BASE = os.getenv("API_BASE", "http://localhost:8000")
 
 st.set_page_config(
-    page_title = "SOC Log Analyzer",
+    page_title = "Hawkeye SOC Analyzer",
     page_icon  = "🛡️",
     layout     = "wide",
     initial_sidebar_state = "expanded",
@@ -188,7 +188,7 @@ def plotly_dark_layout(fig):
 # ── Sidebar ───────────────────────────────────────────────────────────────────
 
 with st.sidebar:
-    st.markdown("# 🛡️ SOC Analyzer")
+    st.markdown("# 🛡️ Hawkeye SOC")
     st.markdown("---")
 
     page = st.radio(
@@ -225,7 +225,7 @@ with st.sidebar:
 if page == "📊 Dashboard":
     st.markdown(
         '<div class="top-bar"><div class="status-dot"></div>'
-        '<h1 style="margin:0">Security Operations Center</h1></div>',
+        '<h1 style="margin:0">Hawkeye Security Operations Center</h1></div>',
         unsafe_allow_html=True,
     )
 

@@ -1,0 +1,19 @@
+﻿# Python & virtual environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+
+# Runtime database & exports
+*.db
+*.sqlite
+*.sqlite3
+reports/
+
+# Environment & IDE files
+.env
+.vscode/*
+!.vscode/settings.json

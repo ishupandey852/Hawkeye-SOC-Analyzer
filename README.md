@@ -20,22 +20,6 @@
 ╚═╝  ╚═╝╚═╝  ╚═╝ ╚══╝╚══╝ ╚═╝  ╚═╝╚══════╝   ╚═╝   ╚══════╝
 S O C   A N A L Y Z E R
 
-```
-
-### **AI-Powered Security Operations Center — Log Intelligence Platform**
-
-*Parse. Detect. Visualize. Respond.*
-
-<sub>Forked from <a href="https://github.com/shehrozmajeed/SOC-Log-Analyzer">shehrozmajeed/SOC-Log-Analyzer</a> · extended by <a href="https://github.com/ishupandey852">@ishupandey852</a></sub>
-
-<br />
-
-[✨ What's New](#-whats-new-in-hawkeye) · [🚀 Quick Start](#-quick-start) · [📐 Architecture](#-architecture) · [🔍 Detection Engine](#-detection-engine) · [📊 Dashboard](#-dashboard) · [🌐 API Reference](#-api-reference) · [⚙️ Configuration](#%EF%B8%8F-configuration)
-
-</div>
-
----
-
 ## 📌 Overview
 
 **Hawkeye SOC Analyzer** is a full-stack cybersecurity tool that transforms raw server logs into actionable threat intelligence. It combines deterministic rule-based detection with unsupervised machine learning to surface brute-force attacks, DDoS patterns, suspicious HTTP behavior, and zero-day behavioral anomalies — all surfaced through a real-time analyst dashboard. Hawkeye adds OWASP Top 10 attack rules, MITRE ATT&CK tagging, IP threat intelligence enrichment and reputation filtering, PII-safe log handling, and an incident triage helper on top of the original engine.

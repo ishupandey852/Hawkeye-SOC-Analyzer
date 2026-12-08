@@ -129,6 +129,16 @@ st.markdown(
     font-weight: 600;
     margin: 0;
   }
+  .sidebar-meta {
+    background-color: rgba(15, 23, 42, 0.75);
+    border: 1px solid #1e293b;
+    border-radius: 8px;
+    padding: 0.7rem 0.85rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: #94a3b8;
+    line-height: 1.65;
+  }
 
   /* Header Banner with Subtle Telemetry Scanline */
   .soc-header {
@@ -142,8 +152,8 @@ st.markdown(
     background: linear-gradient(180deg, rgba(16, 25, 41, 0.92) 0%, rgba(11, 17, 29, 0.92) 100%);
     border: 1px solid #223047;
     border-radius: 12px;
-    padding: 1.1rem 1.4rem;
-    margin-bottom: 1rem;
+    padding: 1.05rem 1.35rem;
+    margin-bottom: 0.95rem;
     animation: fade-slide-up 0.45s ease-out;
   }
   .soc-header::after {
@@ -214,7 +224,7 @@ st.markdown(
     border: 1px solid #1e293b;
     border-radius: 10px;
     padding: 0.32rem;
-    margin-bottom: 1.15rem;
+    margin-bottom: 1rem;
   }
   [data-testid="stTabs"] button[role="tab"] {
     background-color: transparent;
@@ -246,7 +256,7 @@ st.markdown(
     border: 1px solid #1f293d;
     border-top: 3px solid var(--k-accent, #38bdf8);
     border-radius: 10px;
-    padding: 1rem 1.15rem;
+    padding: 0.95rem 1.1rem;
     animation: fade-slide-up 0.45s ease-out;
     transition: transform 0.2s ease, border-color 0.2s ease;
   }
@@ -263,10 +273,10 @@ st.markdown(
   }
   .kpi-value {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 1.9rem;
+    font-size: 1.85rem;
     font-weight: 700;
     color: #f8fafc;
-    margin: 0.25rem 0 0.15rem 0;
+    margin: 0.2rem 0 0.1rem 0;
     line-height: 1.15;
   }
   .kpi-sub {
@@ -279,12 +289,34 @@ st.markdown(
     background-color: rgba(16, 23, 38, 0.88);
     border: 1px solid #1f293d !important;
     border-radius: 10px !important;
-    padding: 0.5rem 0.8rem;
+    padding: 0.45rem 0.75rem;
+    margin-bottom: 0.75rem;
     animation: fade-slide-up 0.5s ease-out;
     transition: border-color 0.2s ease;
   }
   [data-testid="stVerticalBlockBorderWrapper"]:hover {
     border-color: #2c3b57 !important;
+  }
+
+  /* Balanced Empty State Box Inside Chart Panels */
+  .chart-empty {
+    height: 230px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background-color: rgba(11, 17, 29, 0.65);
+    border: 1px dashed #25324a;
+    border-radius: 8px;
+    padding: 1rem;
+    color: #8b949e;
+    font-size: 0.84rem;
+    gap: 0.3rem;
+  }
+  .chart-empty strong {
+    color: #cbd5e1;
+    font-size: 0.88rem;
   }
 
   /* Alert Feed Cards */
@@ -383,16 +415,31 @@ def render_kpi(label: str, value: str, sub: str, accent: str) -> None:
     )
 
 
-def style_chart(fig: go.Figure) -> go.Figure:
+def render_empty_chart(heading: str, detail: str) -> None:
+    st.markdown(
+        f"""
+        <div class="chart-empty">
+          <strong>{heading}</strong>
+          <span>{detail}</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def style_chart(fig: go.Figure, height: int = 240, show_legend: bool = True) -> go.Figure:
     fig.update_layout(
+        height=height,
+        showlegend=show_legend,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="#e2e8f0", family="Inter, sans-serif", size=12),
-        margin=dict(l=8, r=8, t=20, b=8),
+        font=dict(color="#e2e8f0", family="Inter, sans-serif", size=11),
+        margin=dict(l=8, r=8, t=12, b=8),
         legend=dict(
             bgcolor="#111827",
             bordercolor="#1f293d",
             borderwidth=1,
+            font=dict(size=10),
         ),
     )
     fig.update_xaxes(gridcolor="#1e293b", zeroline=False)
@@ -404,6 +451,14 @@ def style_chart(fig: go.Figure) -> go.Figure:
 
 health = api_get("/health")
 api_online = bool(health)
+
+alert_summary = api_get("/alerts/summary") or {} if api_online else {}
+log_stats = api_get("/logs/stats") or {} if api_online else {}
+
+total_alerts = alert_summary.get("total", 0)
+unresolved = alert_summary.get("unresolved", 0)
+by_sev = alert_summary.get("by_severity", {})
+total_logs = log_stats.get("total_entries", 0)
 
 with st.sidebar:
     st.markdown("### <span class='shield-anim'>🛡️</span> Hawkeye SOC", unsafe_allow_html=True)
@@ -425,18 +480,20 @@ with st.sidebar:
 
     st.divider()
     auto_refresh = st.toggle("Auto-Refresh (30s)", value=False)
-    st.caption(f"Last synced: {datetime.now(timezone.utc).strftime('%H:%M:%S UTC')}")
+    st.markdown(
+        f"""
+        <div class="sidebar-meta">
+          <div><b>ENDPOINT</b> : {API_BASE.replace("http://", "")}</div>
+          <div><b>INGESTED</b> : {total_logs:,} logs</div>
+          <div><b>OPEN ALTS</b> : {unresolved:,} active</div>
+          <div><b>LAST SYNC</b> : {datetime.now(timezone.utc).strftime('%H:%M:%S UTC')}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
-# ── Data & Header ─────────────────────────────────────────────────────────────
-
-alert_summary = api_get("/alerts/summary") or {} if api_online else {}
-log_stats = api_get("/logs/stats") or {} if api_online else {}
-
-total_alerts = alert_summary.get("total", 0)
-unresolved = alert_summary.get("unresolved", 0)
-by_sev = alert_summary.get("by_severity", {})
-total_logs = log_stats.get("total_entries", 0)
+# ── Header & Navigation Tabs ────────────────────────────────────────────────
 
 render_header(
     "Hawkeye Security Operations Center",
@@ -476,7 +533,7 @@ with tab_dash:
         with k5:
             render_kpi("Low Severity", f"{by_sev.get('LOW', 0)}", "Low / info", "#10b981")
 
-        st.markdown("<div style='height:0.85rem;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
 
         c_left, c_right = st.columns(2)
 
@@ -496,11 +553,14 @@ with tab_dash:
                         color="Count",
                         color_continuous_scale=["#38bdf8", "#ef4444"],
                     )
-                    style_chart(fig)
+                    style_chart(fig, height=240, show_legend=False)
                     fig.update_coloraxes(showscale=False)
                     st.plotly_chart(fig, use_container_width=True)
                 else:
-                    st.info("No alert data yet. Upload logs to start detection.")
+                    render_empty_chart(
+                        "No Alert Detections Yet",
+                        "Upload log files in Upload Logs to trigger rule & ML rules.",
+                    )
 
         with c_right:
             with st.container(border=True):
@@ -518,11 +578,14 @@ with tab_dash:
                         color="Requests",
                         color_continuous_scale=["#38bdf8", "#818cf8"],
                     )
-                    style_chart(fig2)
+                    style_chart(fig2, height=240, show_legend=False)
                     fig2.update_coloraxes(showscale=False)
                     st.plotly_chart(fig2, use_container_width=True)
                 else:
-                    st.info("No log traffic recorded yet.")
+                    render_empty_chart(
+                        "No Source IP Telemetry",
+                        "Ingest Apache, SSH, or Syslog data to rank active hosts.",
+                    )
 
         d1, d2, d3 = st.columns(3)
 
@@ -547,10 +610,13 @@ with tab_dash:
                         },
                         hole=0.6,
                     )
-                    style_chart(fig_sev)
+                    style_chart(fig_sev, height=230, show_legend=True)
                     st.plotly_chart(fig_sev, use_container_width=True)
                 else:
-                    st.info("No severity breakdown yet.")
+                    render_empty_chart(
+                        "Awaiting Severity Data",
+                        "Severity mix populates automatically once alerts are raised.",
+                    )
 
         with d2:
             with st.container(border=True):
@@ -579,10 +645,13 @@ with tab_dash:
                         color_discrete_map=color_map,
                         hole=0.6,
                     )
-                    style_chart(fig3)
+                    style_chart(fig3, height=230, show_legend=True)
                     st.plotly_chart(fig3, use_container_width=True)
                 else:
-                    st.info("No HTTP status data yet.")
+                    render_empty_chart(
+                        "No HTTP Status Metrics",
+                        "Upload web server logs to inspect response code ratios.",
+                    )
 
         with d3:
             with st.container(border=True):
@@ -598,10 +667,13 @@ with tab_dash:
                             textinfo="label+percent",
                         )
                     )
-                    style_chart(fig4)
+                    style_chart(fig4, height=230, show_legend=True)
                     st.plotly_chart(fig4, use_container_width=True)
                 else:
-                    st.info("No engine split data yet.")
+                    render_empty_chart(
+                        "No Engine Split Data",
+                        "Compares rule-based vs. anomaly detections once alerts exist.",
+                    )
 
         with st.container(border=True):
             st.markdown("#### 🚨 Recent Alerts")
@@ -763,7 +835,7 @@ with tab_logs:
                             color="log_type",
                             color_discrete_sequence=["#38bdf8", "#f59e0b", "#10b981"],
                         )
-                        style_chart(fig_t)
+                        style_chart(fig_t, height=260, show_legend=True)
                         st.plotly_chart(fig_t, use_container_width=True)
         else:
             st.info("No log entries found. Upload a log file first.")

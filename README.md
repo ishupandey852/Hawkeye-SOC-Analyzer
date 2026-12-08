@@ -9,14 +9,17 @@
 
 <br /><br />
 
+
 ```
+
 ██╗  ██╗ █████╗ ██╗    ██╗██╗  ██╗███████╗██╗   ██╗███████╗
 ██║  ██║██╔══██╗██║    ██║██║ ██╔╝██╔════╝╚██╗ ██╔╝██╔════╝
 ███████║███████║██║ █╗ ██║█████╔╝ █████╗   ╚████╔╝ █████╗
 ██╔══██║██╔══██║██║███╗██║██╔═██╗ ██╔══╝    ╚██╔╝  ██╔══╝
 ██║  ██║██║  ██║╚███╔███╔╝██║  ██╗███████╗   ██║   ███████╗
 ╚═╝  ╚═╝╚═╝  ╚═╝ ╚══╝╚══╝ ╚═╝  ╚═╝╚══════╝   ╚═╝   ╚══════╝
-                  S O C   A N A L Y Z E R
+S O C   A N A L Y Z E R
+
 ```
 
 ### **AI-Powered Security Operations Center — Log Intelligence Platform**
@@ -35,13 +38,16 @@
 
 ## 📌 Overview
 
-**Hawkeye SOC Analyzer** is a full-stack cybersecurity tool that transforms raw server logs into actionable threat intelligence. It combines deterministic rule-based detection with unsupervised machine learning to surface brute-force attacks, DDoS patterns, suspicious HTTP behavior, and zero-day behavioral anomalies — all surfaced through a real-time analyst dashboard. Hawkeye adds OWASP Top 10 attack rules, MITRE ATT&CK tagging, PII-safe log handling and an incident triage helper on top of the original engine.
+**Hawkeye SOC Analyzer** is a full-stack cybersecurity tool that transforms raw server logs into actionable threat intelligence. It combines deterministic rule-based detection with unsupervised machine learning to surface brute-force attacks, DDoS patterns, suspicious HTTP behavior, and zero-day behavioral anomalies — all surfaced through a real-time analyst dashboard. Hawkeye adds OWASP Top 10 attack rules, MITRE ATT&CK tagging, IP threat intelligence enrichment and reputation filtering, PII-safe log handling, and an incident triage helper on top of the original engine.
 
 The system is designed as a **lightweight, transparent alternative to commercial SIEM platforms** (Splunk, IBM QRadar, Microsoft Sentinel), suitable for academic environments, small-to-medium organizations, and security research.
 
+
 ```
+
 Raw Logs  ──►  Parser  ──►  Detection Engine  ──►  Risk Scorer  ──►  Dashboard
-               (3 formats)  (Rules + ML)          (0–100 score)      (Streamlit)
+(3 formats)  (Rules + ML)          (0–100 score)      (Streamlit)
+
 ```
 
 ### Why This Project Exists
@@ -54,40 +60,45 @@ Raw Logs  ──►  Parser  ──►  Detection Engine  ──►  Risk Scorer
 
 | Capability | Description |
 |---|---|
-| **Multi-Format Log Parsing** | Apache Combined Log, OpenSSH auth.log, RFC 3164 syslog — auto-detected |
+| **Multi-Format Log Parsing** | Apache Combined Log, OpenSSH `auth.log`, RFC 3164 syslog — auto-detected |
 | **Rule-Based Detection** | 5 deterministic detectors with sliding time-window analysis |
 | **ML Anomaly Detection** | Isolation Forest on 7-dimensional per-IP behavioral feature vectors |
-| **Risk Scoring** | Quantitative 0–100 score + qualitative LOW / MEDIUM / HIGH severity bands |
-| **SOC Dashboard** | 5-page Streamlit UI with Plotly charts, alert triage, and live log streaming |
-| **GeoIP Enrichment** | Country/city/ISP lookup via ip-api.com with LRU caching |
-| **REST API** | 12 documented FastAPI endpoints with OpenAPI/Swagger UI |
+| **Risk Scoring & Threat Intel** | Quantitative 0–100 score + LOW / MEDIUM / HIGH severity + IP reputation & risk boosting |
+| **SOC Dashboard** | Interactive Streamlit UI with Plotly charts, reputation badges/filters, alert triage, and live log streaming |
+| **GeoIP Enrichment** | Country/city/ISP lookup via `ip-api.com` with LRU caching |
+| **REST API** | FastAPI endpoints with OpenAPI/Swagger UI |
 | **Export** | CSV and PDF report generation for incident documentation |
 | **Real-Time Streaming** | Server-Sent Events (SSE) endpoint for live log replay |
 | **OWASP Top 10 Rules** | 8 web-attack rules (SQLi, XSS, traversal, command injection, SSRF, Log4Shell, scanners, failed auth) |
-| **MITRE ATT&CK Tagging** | Technique ID, name and tactic attached to every rule detection |
-| **PII / Secret Masking** | Emails, cards, phones, tokens, passwords masked before storage or enrichment |
-| **Incident Triage** | One-call incident summary with severity, top sources and recommended actions |
+| **MITRE ATT&CK Tagging** | Technique ID, name, and tactic attached to every rule detection |
+| **PII / Secret Masking** | Emails, cards, phones, tokens, and passwords masked before storage or enrichment |
+| **Incident Triage** | One-call incident summary with severity, top sources, and recommended actions |
 
 ---
 
 ## ✨ What's New in Hawkeye
 
-Hawkeye SOC Analyzer is a fork of [shehrozmajeed/SOC-Log-Analyzer](https://github.com/shehrozmajeed/SOC-Log-Analyzer). It keeps the original parsers, rule engine, ML engine, REST API and dashboard, and adds a security layer in `backend/security/`:
+Hawkeye SOC Analyzer is a fork of [shehrozmajeed/SOC-Log-Analyzer](https://github.com/shehrozmajeed/SOC-Log-Analyzer). It keeps the original parsers, rule engine, ML engine, REST API, and dashboard, and adds security and threat intelligence modules:
 
-| Addition | Module | What it does |
+| Addition | Module | What It Does |
 |---|---|---|
-| **OWASP Top 10 detection rules** | `owasp_rules.py` | 8 web-attack rules; URL-decodes payloads (up to 3 passes) before matching |
-| **MITRE ATT&CK tagging** | `mitre.py` | Maps each detection to technique ID, name and tactic |
-| **PII / secret masking** | `sanitizer.py` | Masks sensitive data before storage or external enrichment |
-| **Incident triage helper** | `triage.py` | Rolls a batch of events into a severity, top sources, techniques and recommended actions |
-| **Pipeline glue** | `pipeline.py` | Detect on raw text, then store and return only sanitized text |
-| **Unit tests** | `tests/test_security_modules.py` | pytest coverage for every module, including benign-line checks |
+| **IP reputation & risk boosting** | `backend/utils/threat_intel.py`, `backend/risk_scorer.py` | Evaluates blocklists, CIDRs, and env overrides ahead of bogon/private checks; boosts risk scores (capped at `100.0`) |
+| **Alert filtering & UI badges** | `backend/api/routes_alerts.py`, `frontend/dashboard.py` | `/alerts/summary` and `/alerts/?reputation=...` filtering, reputation badges, and tactile UI press feedback |
+| **OWASP Top 10 detection rules** | `backend/security/owasp_rules.py` | 8 web-attack rules; URL-decodes payloads (up to 3 passes) before matching |
+| **MITRE ATT&CK tagging** | `backend/security/mitre.py` | Maps each detection to technique ID, name, and tactic |
+| **PII / secret masking** | `backend/security/sanitizer.py` | Masks sensitive data before storage or external enrichment |
+| **Incident triage helper** | `backend/security/triage.py` | Rolls a batch of events into a severity, top sources, techniques, and recommended actions |
+| **Pipeline glue** | `backend/security/pipeline.py` | Detects on raw text, then stores and returns only sanitized text |
+| **Unit tests** | `tests/test_threat_intel.py`, `tests/test_security_modules.py` | Automated test coverage for IP reputation logic and security modules |
+
 
 ```
+
 Raw line ──► detect() ──► tag() ──► sanitize() ──► store / enrich
-             (OWASP)      (MITRE)   (PII masking)       │
-                                                        ▼
-                                          triage(events) ──► Incident summary
+(OWASP)      (MITRE)   (PII masking)       │
+▼
+triage(events) ──► Incident summary
+
 ```
 
 ### OWASP Top 10 Detection Rules
@@ -129,9 +140,10 @@ events = [
     "203.0.113.9 GET /../../etc/passwd",
 ]
 print(triage(events).to_markdown())
-```
 
 ```
+
+```markdown
 ## Incident summary
 **Severity:** CRITICAL
 **Events analysed:** 3 (3 flagged)
@@ -144,9 +156,10 @@ print(triage(events).to_markdown())
 2. Confirm the endpoint uses parameterised queries and output encoding.
 3. Check responses for 200 status or unusual sizes that suggest success.
 4. Verify no traversal request returned HTTP 200; review file permissions.
+
 ```
 
-Severity escalates when one source triggers 3 or more distinct attack types, or when failed logins from one IP reach the brute-force threshold (default 5).
+Severity escalates when one source triggers 3 or more distinct attack types, or when failed logins from one IP reach the brute-force threshold (default `5`).
 
 ### Using the Modules
 
@@ -157,23 +170,24 @@ result = process_log_line('GET /login?user=bob@example.com&password=hunter2 HTTP
 # result["message"]    -> sanitized text, safe to store
 # result["detections"] -> OWASP rule hits with sanitized evidence
 # result["mitre"]      -> ATT&CK technique tags
+
 ```
 
 ---
 
 ## 📐 Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                        HAWKEYE SOC ANALYZER                                 │
 ├──────────────────────────────┬──────────────────────────────────────────────┤
 │     STREAMLIT DASHBOARD      │              FASTAPI BACKEND                 │
 │                              │                                              │
 │  ┌────────────────────────┐  │   ┌──────────────────────────────────────┐  │
-│  │  📊 Dashboard          │  │   │           API LAYER                  │  │
-│  │  🚨 Alert Management   │◄─┼──►│  POST /logs/upload                   │  │
+│  │  📊 Overview           │  │   │           API LAYER                  │  │
+│  │  🚨 Alerts             │◄─┼──►│  POST /logs/upload                   │  │
 │  │  📋 Log Explorer       │  │   │  GET  /logs/stats                    │  │
-│  │  📤 Upload Center      │  │   │  GET  /logs/stream  (SSE)            │  │
+│  │  📤 Upload Logs        │  │   │  GET  /logs/stream  (SSE)            │  │
 │  │  📈 Reports & Export   │  │   │  GET  /alerts/                       │  │
 │  └────────────────────────┘  │   │  GET  /alerts/summary                │  │
 │                              │   │  PATCH /alerts/{id}/resolve          │  │
@@ -202,7 +216,7 @@ result = process_log_line('GET /login?user=bob@example.com&password=hunter2 HTTP
 │                              │   │  │ Susp. Paths  │  │  IP vectors) │ │  │
 │                              │   │  │ Syslog Anom. │  └──────────────┘ │  │
 │                              │   │  └──────────────┘                   │  │
-│                              │   │         Risk Scorer (0–100)         │  │
+│                              │   │    Risk Scorer + Threat Intel (0–100)│  │
 │                              │   └─────────────┬────────────────────────┘  │
 │                              │                 │                            │
 │                              │   ┌─────────────▼────────────────────────┐  │
@@ -211,17 +225,19 @@ result = process_log_line('GET /login?user=bob@example.com&password=hunter2 HTTP
 │                              │   │   log_entries  ·  alerts             │  │
 │                              │   └──────────────────────────────────────┘  │
 └──────────────────────────────┴──────────────────────────────────────────────┘
+
 ```
 
 ### Folder Structure
 
-```
+```text
 hawkeye-soc-analyzer/
 │
 ├── backend/                          # Python FastAPI application
 │   ├── main.py                       # App entry point, CORS, startup lifecycle
 │   ├── config.py                     # All thresholds, constants, env overrides
 │   ├── database.py                   # SQLAlchemy models: LogEntry, Alert
+│   ├── risk_scorer.py                # Risk scoring, threat-intel boost & alert persistence
 │   │
 │   ├── parser/
 │   │   ├── log_parser.py             # Apache / SSH / syslog regex parsers
@@ -229,15 +245,14 @@ hawkeye-soc-analyzer/
 │   │
 │   ├── detection/
 │   │   ├── rule_engine.py            # 5 rule-based threat detectors
-│   │   ├── ml_engine.py              # Isolation Forest anomaly detection
-│   │   └── risk_scorer.py            # Score normalization + alert persistence
+│   │   └── ml_engine.py              # Isolation Forest anomaly detection
 │   │
 │   ├── api/
 │   │   ├── routes_logs.py            # /logs/* endpoints (upload, list, stats, stream)
 │   │   ├── routes_alerts.py          # /alerts/* endpoints (CRUD, resolve, summary)
 │   │   └── routes_reports.py         # /reports/* (CSV and PDF export)
 │   │
-│   ├── security/                     # Hawkeye extensions
+│   ├── security/                     # Hawkeye security modules
 │   │   ├── owasp_rules.py            # OWASP Top 10 detection rules
 │   │   ├── mitre.py                  # MITRE ATT&CK lookup + tagging
 │   │   ├── sanitizer.py              # PII / secret masking
@@ -245,14 +260,17 @@ hawkeye-soc-analyzer/
 │   │   └── pipeline.py               # Detect → tag → sanitize glue
 │   │
 │   └── utils/
+│       ├── threat_intel.py           # IP reputation lookup & blocklist/CIDR checks
 │       ├── geoip.py                  # ip-api.com lookup with LRU cache
 │       └── logger.py                 # Structured logging with consistent format
 │
 ├── frontend/
-│   └── dashboard.py                  # Streamlit SOC dashboard (5 pages)
+│   └── dashboard.py                  # Streamlit SOC dashboard
 │
 ├── tests/
-│   └── test_security_modules.py      # pytest suite for the security modules
+│   ├── __init__.py
+│   ├── test_threat_intel.py          # Unit tests for IP reputation lookup
+│   └── test_security_modules.py      # Unit tests for security modules
 │
 ├── data/
 │   ├── sample_apache.log             # Apache access log with attack patterns
@@ -263,6 +281,7 @@ hawkeye-soc-analyzer/
 ├── soc_alerts.db                     # SQLite database (auto-created on first run)
 ├── requirements.txt
 └── README.md
+
 ```
 
 ---
@@ -272,7 +291,7 @@ hawkeye-soc-analyzer/
 ### Prerequisites
 
 | Requirement | Version | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Python | ≥ 3.11 | 3.12 recommended |
 | pip | ≥ 23.0 | Comes with Python |
 | Git | Any | For cloning |
@@ -280,8 +299,9 @@ hawkeye-soc-analyzer/
 ### 1 · Clone the Repository
 
 ```bash
-git clone https://github.com/ishupandey852/hawkeye-soc-analyzer.git
+git clone [https://github.com/ishupandey852/hawkeye-soc-analyzer.git](https://github.com/ishupandey852/hawkeye-soc-analyzer.git)
 cd hawkeye-soc-analyzer
+
 ```
 
 ### 2 · Create a Virtual Environment
@@ -294,12 +314,14 @@ source .venv/bin/activate
 # Windows (PowerShell)
 python -m venv .venv
 .venv\Scripts\Activate.ps1
+
 ```
 
 ### 3 · Install Dependencies
 
 ```bash
 pip install -r requirements.txt
+
 ```
 
 > **Note:** `reportlab` is required for PDF export. If you only need CSV, it can be omitted — the report endpoint gracefully falls back to a `.txt` file.
@@ -308,13 +330,15 @@ pip install -r requirements.txt
 
 ```bash
 uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+
 ```
 
 On startup you will see:
 
-```
+```text
 INFO  backend.main: Hawkeye SOC Analyzer API started. DB initialised.
-INFO  Uvicorn running on http://0.0.0.0:8000
+INFO  Uvicorn running on [http://0.0.0.0:8000](http://0.0.0.0:8000)
+
 ```
 
 Visit **[http://localhost:8000/docs](http://localhost:8000/docs)** for the interactive Swagger UI.
@@ -325,6 +349,7 @@ Open a second terminal (with the virtual environment activated):
 
 ```bash
 streamlit run frontend/dashboard.py
+
 ```
 
 Visit **[http://localhost:8501](http://localhost:8501)** for the SOC dashboard.
@@ -333,11 +358,13 @@ Visit **[http://localhost:8501](http://localhost:8501)** for the SOC dashboard.
 
 **Via the Dashboard:**
 Navigate to **📤 Upload Logs** and click one of the three sample dataset buttons:
-- 🌐 Apache Logs
-- 🔑 SSH Logs
-- ⚙️ Syslog
+
+* 🌐 Apache Logs
+* 🔑 SSH Logs
+* ⚙️ Syslog
 
 **Via cURL:**
+
 ```bash
 # Upload Apache log
 curl -X POST "http://localhost:8000/logs/upload" \
@@ -353,22 +380,7 @@ curl -X POST "http://localhost:8000/logs/upload" \
 curl -X POST "http://localhost:8000/logs/upload" \
   -F "file=@data/sample_syslog.log" \
   -F "log_type=syslog"
-```
 
-**Expected output for sample Apache log:**
-```json
-{
-  "filename": "sample_apache.log",
-  "log_type": "apache",
-  "lines_parsed": 38,
-  "entries_saved": 38,
-  "alerts_generated": 9,
-  "alert_summary": {
-    "HIGH": 5,
-    "MEDIUM": 4,
-    "LOW": 0
-  }
-}
 ```
 
 ---
@@ -384,74 +396,41 @@ All rule-based detectors use a **sliding time-window** algorithm. For each uniqu
 Monitors for rapid sequences of authentication failures from a single IP, covering both SSH (`Failed password`, `Invalid user`) and HTTP (`POST /login` returning `401`).
 
 | Parameter | Default | Description |
-|---|---|---|
+| --- | --- | --- |
 | `BRUTE_FORCE_THRESHOLD` | `5` | Minimum failed logins to trigger |
 | `BRUTE_FORCE_WINDOW_SECS` | `60` | Rolling time window in seconds |
 | Base Risk Score | `70 + (count × 2)` | Capped at 100 |
-
-**Example trigger:**
-```
-10.0.0.45 - [13:55:40] "POST /login" 401
-10.0.0.45 - [13:55:41] "POST /login" 401
-10.0.0.45 - [13:55:42] "POST /login" 401   ← 3
-10.0.0.45 - [13:55:43] "POST /login" 401
-10.0.0.45 - [13:55:44] "POST /login" 401   ← 5  →  BRUTE_FORCE HIGH (score: 80)
-```
-
----
 
 #### DDoS / Flood Detection
 
 Detects abnormally high HTTP request rates from a single source within a very short window, indicating automated flood attacks.
 
 | Parameter | Default | Description |
-|---|---|---|
+| --- | --- | --- |
 | `DDOS_THRESHOLD` | `10` | Requests per window to trigger |
 | `DDOS_WINDOW_SECS` | `2` | Rolling time window in seconds |
 | Base Risk Score | `60 + (count × 3)` | Capped at 100 |
-
----
 
 #### HTTP Status Code Spike
 
 Identifies IPs generating repeated 4xx or 5xx error responses, indicative of directory traversal scans, credential stuffing, or misconfigured attack tools.
 
 | Parameter | Default | Description |
-|---|---|---|
+| --- | --- | --- |
 | `STATUS_SPIKE_THRESHOLD` | `5` | Same status code per window |
 | `STATUS_SPIKE_WINDOW_SECS` | `60` | Rolling time window in seconds |
 | Base Risk Score | `50 + (count × 5)` | Capped at 100 |
 
----
-
 #### Suspicious Request Path Detection
 
-Scans every HTTP request URI against a library of known-dangerous patterns. Matches are alerted immediately (no windowing required).
-
-```
-Detected Patterns
-─────────────────
-.env             → Exposed environment file probe
-wp-admin         → WordPress admin panel scan
-phpmyadmin       → Database admin interface probe
-/.git/           → Source code repository exposure
-/etc/passwd      → Unix credential file traversal
-/etc/shadow      → Shadow password file traversal
-UNION SELECT     → SQL injection attempt
-<script>         → Cross-site scripting (XSS) payload
-eval(            → Remote code execution attempt
-/bin/bash        → Shell injection attempt
-cmd.exe          → Windows shell injection
-```
-
----
+Scans every HTTP request URI against a library of known-dangerous patterns (such as `.env`, `wp-admin`, `phpmyadmin`, `/.git/`, `/etc/passwd`, `/etc/shadow`, `UNION SELECT`, `<script>`, `eval(`, `/bin/bash`, and `cmd.exe`).
 
 #### Syslog Anomaly Detection
 
 Parses system logs for high-risk OS-level events that indicate post-compromise activity or insider threats.
 
 | Syslog Action | Risk Score | Threat Description |
-|---|---|---|
+| --- | --- | --- |
 | `USER_CREATED` | 85 (+15 if UID=0) | New privileged account creation |
 | `SUSPICIOUS_CRON` | 80 | Cron executing from `/tmp` (malware persistence) |
 | `DANGEROUS_SUDO` | 75 | `sudo` running `/etc/shadow`, `chmod 777 /etc/passwd` |
@@ -472,7 +451,7 @@ The [Isolation Forest](https://ieeexplore.ieee.org/document/4781136) (Liu et al.
 
 For each unique source IP, behavioral features are extracted over a 5-minute rolling window:
 
-```
+```text
 Feature               Type        Description
 ──────────────────────────────────────────────────────────────────────
 request_count         Integer     Total events from this IP
@@ -482,6 +461,7 @@ unique_paths          Integer     Distinct URI paths accessed
 failed_logins         Integer     SSH + HTTP 401 authentication failures
 bytes_sent_mean       Float       Mean payload size in bytes
 time_spread_secs      Float       Seconds between first and last event
+
 ```
 
 #### Model Configuration
@@ -492,30 +472,33 @@ IsolationForest(
     n_estimators  = 100,    # 100 isolation trees
     random_state  = 42,     # Reproducible results
 )
+
 ```
 
 #### Score Mapping
 
 The raw `decision_function()` output (range ≈ `[-0.5, +0.5]`) is linearly mapped to a `[0, 100]` risk scale:
 
-```
+```text
 risk_score = (0.5 - raw_score) × 100
 
   raw_score = -0.5  →  risk = 100  (extreme anomaly)
   raw_score =  0.0  →  risk =  50  (borderline)
   raw_score = +0.5  →  risk =   0  (highly normal)
+
 ```
 
 ---
 
 ### Risk Scoring Summary
 
-```
+```text
 Risk Score   Severity   Color    Typical Triggers
 ──────────────────────────────────────────────────────────────────────
   0 – 33     LOW        🟢       Single suspicious request, low-rate probe
  34 – 66     MEDIUM     🟡       Status spike, suspicious path scan, ML outlier
  67 – 100    HIGH       🔴       Brute-force burst, DDoS flood, UID=0 creation
+
 ```
 
 ---
@@ -524,51 +507,11 @@ Risk Score   Severity   Color    Typical Triggers
 
 The Streamlit dashboard provides a 5-page analyst interface:
 
-### Page 1 · 📊 Dashboard — Overview
-
-The primary SOC command view, loading automatically with:
-
-- **KPI Row:** Total logs ingested · Total alerts · HIGH / MEDIUM / LOW counts
-- **Alerts by Type** — horizontal bar chart, color-scaled by count
-- **Top Source IPs** — horizontal bar chart, highlights heavy hitters
-- **HTTP Status Distribution** — donut chart, color-coded by status class
-- **Detection Engine Split** — donut chart, Rule vs. ML engine attribution
-- **Recent Alerts** — live feed of the 5 most recent alerts with inline severity badges
-
-### Page 2 · 🚨 Alerts — Triage Interface
-
-Full alert management panel with:
-
-- Filterable by **Severity**, **Resolution Status**, and **Source IP**
-- Expandable alert cards showing: risk score, detection engine, country, full description
-- One-click **Resolve** button per alert
-
-### Page 3 · 📋 Log Explorer
-
-Paginated, filterable log entry viewer:
-
-- Filter by **Log Type** (apache / ssh / syslog) and **Source IP**
-- Sortable data table with color-coded HTTP status column
-- **Log Timeline** chart: requests-per-minute grouped by log type
-
-### Page 4 · 📤 Upload Logs
-
-Log ingestion interface:
-
-- Drag-and-drop file upload (`.log`, `.txt`)
-- Manual log type selection or **Auto-detect**
-- Toggle for **GeoIP Enrichment**
-- One-click **sample dataset loaders** (Apache / SSH / Syslog)
-- Post-analysis summary with parsed lines, saved entries, and alert breakdown
-
-### Page 5 · 📈 Reports & Export
-
-Export and API reference page:
-
-- Download Alerts as **CSV** or **PDF**
-- Download Log Entries as **CSV**
-- Full REST API endpoint reference table
-- **Live Log Stream Preview** — replays the last 50 log entries via SSE
+* **📊 Overview:** Live KPI cards (total logs, total alerts, severity counts), **Alerts by Type**, **Top Source IPs**, **HTTP Status Distribution**, **Detection Engine Split**, and **Recent Alerts** with inline severity and reputation badges.
+* **🚨 Alerts:** Filterable by **Severity**, **Resolution Status**, **Reputation** (`malicious`, `suspicious`, `internal_or_bogon`, `public_unlisted`), and **Source IP**, with expandable details, reputation badges, and one-click **Resolve** actions.
+* **📋 Log Explorer:** Paginated, filterable log viewer with a log-type/IP filter, sortable table, and log timeline chart.
+* **📤 Upload Logs:** Drag-and-drop file upload (`.log`, `.txt`), manual or auto-detected log type, GeoIP toggle, and one-click sample dataset loaders.
+* **📈 Reports & Export:** Download alerts as **CSV** or **PDF**, download log entries as **CSV**, view API endpoints, and preview live SSE log streaming.
 
 ---
 
@@ -579,7 +522,7 @@ The FastAPI backend auto-generates an OpenAPI specification. Visit **`/docs`** f
 ### Logs
 
 | Method | Endpoint | Description |
-|---|---|---|
+| --- | --- | --- |
 | `POST` | `/logs/upload` | Upload a log file for parsing and detection |
 | `GET` | `/logs/` | List log entries (paginated, filterable) |
 | `GET` | `/logs/stats` | Aggregate statistics: top IPs, status distribution, type breakdown |
@@ -588,17 +531,17 @@ The FastAPI backend auto-generates an OpenAPI specification. Visit **`/docs`** f
 **Upload Parameters:**
 
 | Parameter | Type | Default | Description |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `file` | `UploadFile` | required | Log file (`.log`, `.txt`) |
-| `log_type` | `string` | auto-detect | `apache` \| `ssh` \| `syslog` |
+| `log_type` | `string` | auto-detect | `apache` | `ssh` | `syslog` |
 | `enrich_geo` | `bool` | `false` | Enable GeoIP enrichment |
 
 ### Alerts
 
 | Method | Endpoint | Description |
-|---|---|---|
+| --- | --- | --- |
 | `GET` | `/alerts/` | List all alerts with optional filters |
-| `GET` | `/alerts/summary` | Counts by severity, type, and engine |
+| `GET` | `/alerts/summary` | Counts by severity, type, engine, and recent alerts |
 | `GET` | `/alerts/{id}` | Get a single alert by ID |
 | `PATCH` | `/alerts/{id}/resolve` | Mark an alert as resolved |
 | `DELETE` | `/alerts/{id}` | Delete an alert |
@@ -606,25 +549,21 @@ The FastAPI backend auto-generates an OpenAPI specification. Visit **`/docs`** f
 **Alert List Filters:**
 
 | Parameter | Type | Description |
-|---|---|---|
-| `severity` | `string` | `HIGH` \| `MEDIUM` \| `LOW` |
-| `resolved` | `bool` | `true` \| `false` |
-| `source_ip` | `string` | Exact IP address match |
+| --- | --- | --- |
+| `severity` | `string` | `HIGH` | `MEDIUM` | `LOW` |
+| `resolved` | `bool` | `true` | `false` |
+| `source_ip` | `string` | Substring/IP match |
+| `reputation` | `string` | `malicious` | `suspicious` | `internal_or_bogon` | `public_unlisted` |
 | `limit` | `int` | Max results (default: 100, max: 500) |
 | `offset` | `int` | Pagination offset |
 
-### Reports
+### Reports & Health
 
 | Method | Endpoint | Description |
-|---|---|---|
+| --- | --- | --- |
 | `GET` | `/reports/alerts/csv` | Stream all alerts as a downloadable CSV |
 | `GET` | `/reports/alerts/pdf` | Generate and return a PDF alert report |
 | `GET` | `/reports/logs/csv` | Stream last 5,000 log entries as CSV |
-
-### Health
-
-| Method | Endpoint | Description |
-|---|---|---|
 | `GET` | `/health` | Service health check |
 | `GET` | `/` | Root — returns service info and doc links |
 
@@ -632,38 +571,20 @@ The FastAPI backend auto-generates an OpenAPI specification. Visit **`/docs`** f
 
 ## ⚙️ Configuration
 
-All detection thresholds and system settings are centralized in `backend/config.py`. Every value can be overridden via environment variables.
-
-### Detection Thresholds
-
-```python
-# Brute-Force
-BRUTE_FORCE_THRESHOLD    = 5     # failed logins from same IP within window
-BRUTE_FORCE_WINDOW_SECS  = 60    # rolling window in seconds
-
-# DDoS
-DDOS_THRESHOLD           = 10    # HTTP requests from same IP within window
-DDOS_WINDOW_SECS         = 2     # rolling window in seconds
-
-# Status Code Spike
-STATUS_SPIKE_THRESHOLD   = 5     # same 4xx/5xx code from IP within window
-STATUS_SPIKE_WINDOW_SECS = 60    # rolling window in seconds
-
-# ML Engine
-ISOLATION_FOREST_CONTAMINATION = 0.1   # fraction of IPs expected to be anomalous
-ML_FEATURE_WINDOW_SECS         = 300   # 5-minute feature aggregation window
-```
+All detection thresholds and system settings are centralized in `backend/config.py`, and every value can be overridden via environment variables.
 
 ### Environment Variables
 
 | Variable | Default | Description |
-|---|---|---|
+| --- | --- | --- |
 | `DATABASE_URL` | `sqlite:///./soc_alerts.db` | Any SQLAlchemy-compatible connection string |
 | `API_HOST` | `0.0.0.0` | API bind address |
 | `API_PORT` | `8000` | API port |
 | `API_RELOAD` | `true` | Enable auto-reload in development |
 | `REPORTS_DIR` | `./reports` | Output directory for exported reports |
-| `LOG_PII_SALT` | `change-me` | Secret salt for stable PII pseudonyms. **Set a random value in production** |
+| `LOG_PII_SALT` | `change-me` | Secret salt for stable PII pseudonyms (**set a random value in production**) |
+| `THREAT_INTEL_BLOCKLIST` | *(empty)* | Optional comma-separated IPs or CIDRs to flag as malicious |
+| `ABUSEIPDB_API_KEY` | *(empty)* | Optional AbuseIPDB API key for external reputation lookups |
 
 ### Example: Production `.env`
 
@@ -674,8 +595,10 @@ API_PORT=8000
 API_RELOAD=false
 REPORTS_DIR=/var/soc/reports
 LOG_PII_SALT=replace-with-a-long-random-secret
+THREAT_INTEL_BLOCKLIST=198.51.100.50,203.0.113.0/24
 BRUTE_FORCE_THRESHOLD=3
 DDOS_THRESHOLD=20
+
 ```
 
 ---
@@ -685,7 +608,7 @@ DDOS_THRESHOLD=20
 ### `log_entries`
 
 | Column | Type | Description |
-|---|---|---|
+| --- | --- | --- |
 | `id` | INTEGER PK | Auto-increment primary key |
 | `timestamp` | DATETIME | Log event timestamp (indexed) |
 | `source_ip` | VARCHAR(45) | IPv4 or IPv6 source address (indexed) |
@@ -693,7 +616,7 @@ DDOS_THRESHOLD=20
 | `path` | TEXT | Request URI or log message |
 | `status` | INTEGER | HTTP status code or synthetic status |
 | `bytes_sent` | INTEGER | Response size in bytes |
-| `log_type` | VARCHAR(16) | `apache` \| `ssh` \| `syslog` |
+| `log_type` | VARCHAR(16) | `apache` | `ssh` | `syslog` |
 | `raw` | TEXT | Original unparsed log line |
 | `country` | VARCHAR(64) | GeoIP country (nullable) |
 | `city` | VARCHAR(64) | GeoIP city (nullable) |
@@ -702,15 +625,15 @@ DDOS_THRESHOLD=20
 ### `alerts`
 
 | Column | Type | Description |
-|---|---|---|
+| --- | --- | --- |
 | `id` | INTEGER PK | Auto-increment primary key |
 | `timestamp` | DATETIME | Alert generation timestamp (indexed) |
 | `source_ip` | VARCHAR(45) | Offending IP address (indexed) |
 | `alert_type` | VARCHAR(64) | `BRUTE_FORCE`, `DDOS_SUSPECT`, `ML_ANOMALY`… |
 | `description` | TEXT | Human-readable alert detail |
-| `severity` | VARCHAR(8) | `LOW` \| `MEDIUM` \| `HIGH` |
+| `severity` | VARCHAR(8) | `LOW` | `MEDIUM` | `HIGH` |
 | `risk_score` | FLOAT | Numeric score 0.0 – 100.0 |
-| `engine` | VARCHAR(8) | `RULE` \| `ML` |
+| `engine` | VARCHAR(8) | `RULE` | `ML` |
 | `resolved` | BOOLEAN | Analyst resolution status |
 | `country` | VARCHAR(64) | GeoIP country (nullable) |
 | `created_at` | DATETIME | Record creation timestamp |
@@ -720,7 +643,7 @@ DDOS_THRESHOLD=20
 ## 📦 Technology Stack
 
 | Layer | Technology | Version | Purpose |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **API Framework** | FastAPI | 0.111.0 | Async REST API, auto-generated OpenAPI docs |
 | **ASGI Server** | Uvicorn | 0.29.0 | Production ASGI server with hot-reload |
 | **ORM** | SQLAlchemy | 2.0.30 | Database abstraction, schema management |
@@ -732,91 +655,51 @@ DDOS_THRESHOLD=20
 | **Charts** | Plotly | 5.22.0 | Dark-themed interactive visualizations |
 | **HTTP Client** | Requests | 2.32.2 | Dashboard → API communication |
 | **PDF Export** | ReportLab | 4.2.0 | Professional PDF report generation |
-| **GeoIP** | ip-api.com | (free) | Country/city/ISP enrichment |
+| **GeoIP** | `ip-api.com` | (free) | Country/city/ISP enrichment |
 
 ---
 
 ## 🧪 Running Tests
 
-The security modules ship with unit tests in `tests/test_security_modules.py` (OWASP rules, MITRE tags, PII masking, triage escalation, and benign lines that must not be flagged).
+Run unit tests using Python's built-in `unittest` runner (no extra packages required):
 
 ```bash
-# Install test dependencies
-pip install pytest httpx
+python -m unittest discover -s tests -v
 
-# Run all tests
+```
+
+Or run with `pytest` if installed:
+
+```bash
+pip install pytest httpx pytest-cov
 pytest tests/ -v
-
-# Run with coverage report
-pip install pytest-cov
 pytest tests/ --cov=backend --cov-report=term-missing
+
 ```
 
 ---
 
 ## 🔒 Security Considerations
 
-- **GeoIP data** is fetched over HTTP from ip-api.com. In air-gapped environments, disable GeoIP enrichment (`enrich_geo=false`) or substitute a local MaxMind GeoLite2 database.
-- **CORS** is configured to allow all origins (`"*"`) for development convenience. In production, restrict this to the specific dashboard origin in `backend/main.py`.
-- **SQLite** is suitable for single-node deployments processing up to tens of millions of log entries. For high-throughput production use, migrate to **PostgreSQL** by changing `DATABASE_URL`.
-- **API authentication** is not included by default. Add OAuth2 / API key middleware via FastAPI's dependency injection system before exposing the API to untrusted networks.
-- **PII masking** pseudonymizes values with HMAC-SHA256 keyed by `LOG_PII_SALT`. Keep the salt secret and stable, since changing it changes every pseudonym.
-- **OWASP rules** are regex heuristics, not a WAF. Use them for triage and visibility, and tune them against your traffic.
-- Only send IPs that pass `is_enrichable_ip()` to external services.
+* **GeoIP data** is fetched over HTTP from `ip-api.com`. In air-gapped environments, disable GeoIP enrichment (`enrich_geo=false`) or substitute a local MaxMind GeoLite2 database.
+* **CORS** is configured to allow all origins (`"*"`) for development convenience. In production, restrict this to the specific dashboard origin in `backend/main.py`.
+* **SQLite** is suitable for single-node deployments processing up to tens of millions of log entries. For high-throughput production use, migrate to **PostgreSQL** by changing `DATABASE_URL`.
+* **API authentication** is not included by default. Add OAuth2 / API key middleware via FastAPI's dependency injection system before exposing the API to untrusted networks.
+* **PII masking** pseudonymizes values with HMAC-SHA256 keyed by `LOG_PII_SALT`. Keep the salt secret and stable, since changing it changes every pseudonym.
+* **OWASP rules** are regex heuristics, not a WAF. Use them for triage and visibility, and tune them against your own traffic.
+* Only send IPs that pass `is_enrichable_ip()` to external services.
 
 ---
 
 ## 🗺️ Roadmap
 
-- [ ] **PostgreSQL / MySQL support** — swap connection string, zero code changes
-- [x] **MITRE ATT&CK mapping** — rule detections tagged with technique IDs (`backend/security/mitre.py`)
-- [ ] **Persist OWASP / MITRE tags on alerts** — new DB columns and dashboard filters
-- [ ] **Triage API endpoint and dashboard panel** — expose `triage()` over REST and in Streamlit
-- [ ] **Webhook alerting** — Slack / PagerDuty / Teams notifications on HIGH alerts
-- [ ] **Log rotation ingestion** — watch a directory and auto-ingest rotated log files
-- [ ] **CIDR / ASN blocking** — one-click firewall rule generation from alert IPs
-- [ ] **Transformer-based log embedding** — replace regex parsers with an LLM log tokenizer
-- [ ] **Docker Compose** — containerized one-command deployment
-- [ ] **Grafana integration** — expose Prometheus metrics endpoint
+* [ ] **PostgreSQL / MySQL support** — swap connection string, zero code changes
+* [x] **MITRE ATT&CK mapping** — rule detections tagged with technique IDs (`backend/security/mitre.py`)
+* [ ] **Persist OWASP / MITRE tags on alerts** — new DB columns and dashboard filters
+* [ ] **Triage API endpoint and dashboard panel** — expose `triage()` over REST and in Streamlit
+* [ ] **Webhook alerting** — Slack / PagerDuty / Teams notifications on HIGH alerts
+* [ ] **Log rotation ingestion** — watch a directory and auto-ingest rotated log files
+* [ ] **CIDR / ASN blocking** — one-click firewall rule generation from alerts
 
----
-
-## 📜 License
 
 ```
-MIT License
-
-Copyright (c) 2025 SOC Log Analyzer Contributors
-Copyright (c) 2026 ishupandey852 (Hawkeye modifications and additions)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-```
-
----
-
-## 🙏 Acknowledgements
-
-- [shehrozmajeed/SOC-Log-Analyzer](https://github.com/shehrozmajeed/SOC-Log-Analyzer) — the original project this fork is based on
-- [Isolation Forest — Liu, Ting & Zhou (2008)](https://ieeexplore.ieee.org/document/4781136) — the ML algorithm powering anomaly detection
-- [CICIDS2017 Dataset](https://www.unb.ca/cic/datasets/ids-2017.html) — benchmark intrusion detection dataset
-- [MITRE ATT&CK Framework](https://attack.mitre.org/) — threat taxonomy reference
-- [OWASP Top Ten](https://owasp.org/Top10/) — suspicious path pattern library
-- [FastAPI](https://fastapi.tiangolo.com/) · [Streamlit](https://streamlit.io/) · [scikit-learn](https://scikit-learn.org/) — the open-source stack that made this possible
-
----
-
-<div align="center">
-
-**Built for security engineers who believe in open, auditable threat detection.**
-
-⭐ Star this repository if it helped you · 🐛 [Report a Bug](../../issues) · 💡 [Request a Feature](../../issues)
-
-</div>

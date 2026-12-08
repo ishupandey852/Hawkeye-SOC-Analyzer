@@ -72,7 +72,7 @@ def _query_external_feed(ip_str: str) -> dict[str, Any] | None:
 
 def lookup_ip_reputation(ip_str: str | None) -> dict[str, Any]:
     """
-    Evaluate a source IP against bogon/private ranges, local indicators,
+    Evaluate a source IP against local/env indicators, bogon/private ranges,
     and optional external threat intelligence.
     """
     if not ip_str:
@@ -97,36 +97,9 @@ def lookup_ip_reputation(ip_str: str | None) -> dict[str, Any]:
             "source": "local",
         }
 
-    tags: list[str] = []
-
-    # 1. Non-routable / bogon / internal ranges
-    if ip_obj.is_private:
-        tags.append("rfc1918-private")
-    if ip_obj.is_loopback:
-        tags.append("loopback")
-    if ip_obj.is_link_local:
-        tags.append("link-local")
-    if ip_obj.is_multicast:
-        tags.append("multicast")
-    if ip_obj.is_reserved:
-        tags.append("reserved-bogon")
-    if ip_obj.is_unspecified:
-        tags.append("unspecified-bogon")
-
-    if tags:
-        primary_tag = tags[0]
-        return {
-            "ip": str(ip_obj),
-            "reputation": "internal_or_bogon",
-            "risk_boost": 0.0,
-            "tags": tags,
-            "reason": f"Non-public address ({primary_tag})",
-            "source": "ipaddress",
-        }
-
     ip_clean = str(ip_obj)
 
-    # 2. Exact IP blocklist match
+    # 1. Exact IP blocklist match
     if ip_clean in KNOWN_MALICIOUS_IPS:
         label, boost = KNOWN_MALICIOUS_IPS[ip_clean]
         return {
@@ -138,7 +111,7 @@ def lookup_ip_reputation(ip_str: str | None) -> dict[str, Any]:
             "source": "local-blocklist",
         }
 
-    # 3. CIDR blocklist match
+    # 2. CIDR blocklist match (runs before bogon check so test/C2 CIDRs match)
     for cidr, (label, boost) in KNOWN_MALICIOUS_CIDRS.items():
         if ip_obj in ipaddress.ip_network(cidr, strict=False):
             return {
@@ -150,7 +123,7 @@ def lookup_ip_reputation(ip_str: str | None) -> dict[str, Any]:
                 "source": "local-cidr",
             }
 
-    # 4. Environment-supplied indicators (IP or CIDR)
+    # 3. Environment-supplied indicators (IP or CIDR)
     for entry in _load_env_blocklist():
         try:
             if "/" in entry and ip_obj in ipaddress.ip_network(entry, strict=False):
@@ -173,6 +146,32 @@ def lookup_ip_reputation(ip_str: str | None) -> dict[str, Any]:
                 }
         except ValueError:
             continue
+
+    # 4. Non-routable / bogon / internal ranges
+    tags: list[str] = []
+    if ip_obj.is_private:
+        tags.append("rfc1918-private")
+    if ip_obj.is_loopback:
+        tags.append("loopback")
+    if ip_obj.is_link_local:
+        tags.append("link-local")
+    if ip_obj.is_multicast:
+        tags.append("multicast")
+    if ip_obj.is_reserved:
+        tags.append("reserved-bogon")
+    if ip_obj.is_unspecified:
+        tags.append("unspecified-bogon")
+
+    if tags:
+        primary_tag = tags[0]
+        return {
+            "ip": ip_clean,
+            "reputation": "internal_or_bogon",
+            "risk_boost": 0.0,
+            "tags": tags,
+            "reason": f"Non-public address ({primary_tag})",
+            "source": "ipaddress",
+        }
 
     # 5. Optional external feed lookup
     ext = _query_external_feed(ip_clean)

@@ -29,7 +29,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# ── Cybersecurity Backdrop + Smooth Animations (Normal Cursor, No Tap Shift) ──
+# ── Cybersecurity Backdrop + Smooth Animations──
 st.markdown(
     """
 <style>
@@ -348,6 +348,39 @@ st.markdown(
   .sev-medium { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.38); }
   .sev-low { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.38); }
 
+  /* Threat Intel Reputation Badges */
+  .rep-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 5px;
+    border: 1px solid #334155;
+    background-color: #162033;
+    color: #cbd5e1;
+    display: inline-block;
+  }
+  .rep-malicious {
+    border-color: rgba(239, 68, 68, 0.45);
+    background-color: rgba(239, 68, 68, 0.16);
+    color: #fca5a5;
+  }
+  .rep-suspicious {
+    border-color: rgba(245, 158, 11, 0.45);
+    background-color: rgba(245, 158, 11, 0.16);
+    color: #fcd34d;
+  }
+  .rep-internal_or_bogon {
+    border-color: rgba(56, 189, 248, 0.4);
+    background-color: rgba(56, 189, 248, 0.14);
+    color: #7dd3fc;
+  }
+  .rep-public_unlisted {
+    border-color: rgba(16, 185, 129, 0.38);
+    background-color: rgba(16, 185, 129, 0.13);
+    color: #6ee7b7;
+  }
+
   /* Buttons */
   .stButton > button {
     background-color: #2563eb;
@@ -363,11 +396,53 @@ st.markdown(
     border-color: rgba(147, 197, 253, 0.38);
     transform: translateY(-1px);
   }
+
+  /* Tactile Tap / Press Feedback */
+  @keyframes tap-ring {
+    0% {
+      opacity: 0.45;
+      transform: scale(0.96);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.04);
+    }
+  }
+
+  .stButton > button:active,
+  [data-testid="stTabs"] button[role="tab"]:active,
+  [data-testid="stExpander"] summary:active {
+    transform: scale(0.97) !important;
+    transition: transform 0.08s ease !important;
+  }
+
+  .kpi-card,
+  .alert-item,
+  [data-testid="stVerticalBlockBorderWrapper"] {
+    position: relative;
+    -webkit-tap-highlight-color: rgba(56, 189, 248, 0.16);
+  }
+
+  .kpi-card:active,
+  .alert-item:active {
+    transform: scale(0.985) !important;
+    border-color: #38bdf8 !important;
+    transition: transform 0.09s ease, border-color 0.09s ease !important;
+  }
+
+  .kpi-card:active::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 11px;
+    border: 1.5px solid rgba(56, 189, 248, 0.55);
+    pointer-events: none;
+    animation: tap-ring 0.35s ease-out forwards;
+  }
 </style>
 """,
     unsafe_allow_html=True,
 )
-
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -425,6 +500,19 @@ def render_empty_chart(heading: str, detail: str) -> None:
         """,
         unsafe_allow_html=True,
     )
+
+
+def render_rep_badge(intel: dict | None) -> str:
+    data = intel or {}
+    rep = (data.get("reputation") or "unknown").strip().lower()
+    safe_cls = rep if rep in {
+        "malicious",
+        "suspicious",
+        "internal_or_bogon",
+        "public_unlisted",
+    } else ""
+    label = rep.replace("_", " ").upper()
+    return f'<span class="rep-badge rep-{safe_cls}">{label}</span>'
 
 
 def style_chart(fig: go.Figure, height: int = 240, show_legend: bool = True) -> go.Figure:
@@ -715,12 +803,17 @@ with tab_alerts:
         st.warning("Backend API is offline.")
     else:
         with st.container(border=True):
-            f1, f2, f3 = st.columns(3)
+            f1, f2, f3, f4 = st.columns(4)
             with f1:
                 sev_filter = st.selectbox("Severity", ["All", "HIGH", "MEDIUM", "LOW"])
             with f2:
                 res_filter = st.selectbox("Status", ["All", "Unresolved", "Resolved"])
             with f3:
+                rep_filter = st.selectbox(
+                    "Reputation",
+                    ["All", "malicious", "suspicious", "internal_or_bogon", "public_unlisted"],
+                )
+            with f4:
                 ip_filter = st.text_input("Source IP filter", placeholder="e.g. 192.168.1.10")
 
         params = {"limit": 200}
@@ -730,6 +823,8 @@ with tab_alerts:
             params["resolved"] = True
         if res_filter == "Unresolved":
             params["resolved"] = False
+        if rep_filter != "All":
+            params["reputation"] = rep_filter
         if ip_filter:
             params["source_ip"] = ip_filter
 
@@ -742,6 +837,10 @@ with tab_alerts:
                 sev = a.get("severity", "LOW")
                 ts = a.get("timestamp", "")[:19].replace("T", " ")
                 res_icon = "✅" if a.get("resolved") else "🔴"
+                intel = a.get("intel") or {}
+                tags = intel.get("tags") or []
+                reason = intel.get("reason") or "No threat intel details"
+
                 with st.expander(f"{res_icon} [{sev}] {a.get('alert_type')} — {a.get('source_ip')} — {ts}"):
                     c1, c2, c3, c4 = st.columns([1, 1, 1, 1.2], vertical_alignment="center")
                     c1.metric("Risk Score", f"{a.get('risk_score', 0):.1f}")
@@ -755,10 +854,29 @@ with tab_alerts:
                                 st.rerun()
                         else:
                             st.success("Resolved")
+
+                    tags_html = ""
+                    if tags:
+                        tags_html = (
+                            " &bull; <span style='font-family:\"JetBrains Mono\",monospace; font-size:0.75rem; color:#94a3b8;'>"
+                            + ", ".join(str(t) for t in tags)
+                            + "</span>"
+                        )
+
+                    st.markdown(
+                        f"""
+                        <div style="margin: 0.45rem 0 0.6rem 0; font-size: 0.84rem; color: #cbd5e1;">
+                          <strong>Reputation:</strong>
+                          {render_rep_badge(intel)}
+                          <span style="margin-left: 8px; color: #94a3b8;">{reason}</span>
+                          {tags_html}
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
                     st.markdown(f"**Description:** {a.get('description')}")
         else:
             st.info("No alerts match your filters.")
-
 
 # ══════════════════════════════════════════════════════════════════════════════
 # TAB 3: LOG EXPLORER
